@@ -1,8 +1,8 @@
 {
   "latest": [],
   "metrics": {
-    "citations": 1063,
-    "h_index": 16
+    "citations": 1056,
+    "h_index": 17
   },
   "repos": [
     {
@@ -100,5 +100,5 @@
     }
   ],
   "source": "OpenAlex + GitHub",
-  "updated": "2026-11-23"
+  "updated": "2026-11-30"
 }
