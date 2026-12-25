@@ -26,7 +26,7 @@
 
   let mode = '', ctx, W, H, TB, focus = -1, dots = [];
   // horizontal geometry
-  let X, cy, ends, endX, x0, xm; const OFF = [];
+  let X, cy, ends, endX, x0, xm, needUp; const OFF = [];
   // vertical geometry: centre x, stop y, split y, branch end y and the two branch end x
   let CX, YT, ys, yS, yE, EXS;
 
@@ -49,29 +49,17 @@
     box.classList.toggle('vplot', next === 'v');
     stops.forEach(a => { a.classList.remove('up', 'l', 'r'); a.style.left = a.style.top = a.style.width = ''; });
     endsEl.forEach(a => { a.style.left = a.style.top = a.style.width = ''; });
-    box.style.height = '';
-    if (next === 'v') placeVertical();
+    box.style.height = box.style.minHeight = '';
+    if (next === 'v') placeVertical(); else placeHorizontal();
 
     const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
     W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; ctx = cv.getContext('2d'); ctx.setTransform(d, 0, 0, d, 0, 0);
 
     if (next === 'h') {
-      X = y => 10 + (y - Y0) / (Y1 - Y0) * (W - 360);
-      cy = H * 0.5; ends = [H * 0.24, H * 0.76]; endX = W - 288; x0 = X(NOW); xm = x0 + (endX - x0) * 0.5;
+      // centred, unless the labels stacked above the line need more room than half the height
+      cy = Math.max(H * 0.5, needUp); ends = [cy - H * 0.26, cy + H * 0.26];
       TB = (endX - x0) / (X(Y0 + 1) - X(Y0)); // branch length in years, so dots keep their speed after the split
-      // labels alternate above and below the line; one that would overlap an earlier label
-      // on the same side moves further out, and its tick line grows to reach it
-      const lefts = [];
-      stops.forEach((a, i) => {
-        const up = !(i % 2);
-        a.classList.toggle('up', up);
-        // shift a label left if it would run into the branch curves that start at "now"
-        lefts[i] = Math.max(0, Math.min(X(STOPS[i].y) - 8, x0 - 172 - 16));
-        a.style.left = lefts[i] + 'px';
-        OFF[i] = 52;
-        for (let j = i - 2; j >= 0; j -= 2) if (lefts[i] < lefts[j] + 172 + 12) OFF[i] = Math.max(OFF[i], OFF[j] + stops[j].offsetHeight + 14);
-        a.style.top = (up ? cy - OFF[i] : cy + OFF[i]) + 'px';
-      });
+      stops.forEach((a, i) => { a.style.top = (i % 2 ? cy + OFF[i] : cy - OFF[i]) + 'px'; });
       endsEl.forEach((a, i) => { a.style.top = ends[i] + 'px'; });
     } else {
       // the labels are stacked for legibility, not by date, so dots flow evenly down the whole rail
@@ -84,6 +72,26 @@
       // about 900 dots across the wide line; on the narrow rail roughly one per pixel of rail
       makeDots(mode === 'h' ? 900 : Math.max(240, Math.min(800, Math.round((yS - ys[0]) * 0.9))));
     }
+  }
+
+  // wide screens: labels alternate above and below the line; one that would overlap an earlier label
+  // on the same side moves further out, and its tick line grows to reach it. The box then grows
+  // to hold the stacks, so the outermost label never runs into the text above the trajectory.
+  function placeHorizontal() {
+    const w = box.clientWidth, lefts = [], need = [0, 0];
+    X = y => 10 + (y - Y0) / (Y1 - Y0) * (w - 360);
+    endX = w - 288; x0 = X(NOW); xm = x0 + (endX - x0) * 0.5;
+    stops.forEach((a, i) => {
+      a.classList.toggle('up', !(i % 2));
+      // shift a label left if it would run into the branch curves that start at "now"
+      lefts[i] = Math.max(0, Math.min(X(STOPS[i].y) - 8, x0 - 172 - 16));
+      a.style.left = lefts[i] + 'px';
+      OFF[i] = 52;
+      for (let j = i - 2; j >= 0; j -= 2) if (lefts[i] < lefts[j] + 172 + 12) OFF[i] = Math.max(OFF[i], OFF[j] + stops[j].offsetHeight + 14);
+      need[i % 2] = Math.max(need[i % 2], OFF[i] + a.offsetHeight + 14);
+    });
+    needUp = need[0];
+    box.style.minHeight = Math.max(400, need[0] + need[1]) + 'px';
   }
 
   // narrow screens: a centre rail with labels alternating left and right, oldest at the top.
