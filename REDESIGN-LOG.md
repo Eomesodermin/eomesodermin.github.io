@@ -18,6 +18,7 @@ The redesign was built on a `redesign` branch, merged into `main` and published 
 | `wet-lab.html` | Techniques, immunology focus, cell therapy track record |
 | `publications.html` | Selected papers by year; newer papers are added automatically from OpenAlex |
 | `contact.html` | Email, links, photo |
+| `404.html` | Shown for any address that does not exist |
 | `css/site.css` | All styles (Black + magma, dark only) |
 | `js/site.js` | Metrics, last-updated date, repo and paper lists, copy email |
 | `js/hero.js` | The landing trajectory animation. Swappable: delete the script tag and the page falls back to a vertical list |
